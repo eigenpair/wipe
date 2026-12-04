@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
   import { browser } from '$app/environment';
-  import { MessageSquare, Paperclip, CheckSquare, ShieldCheck } from 'lucide-svelte';
+  import { MessageSquare, Paperclip, CheckSquare, ShieldCheck, Images } from 'lucide-svelte';
   import Chip from './ui/Chip.svelte';
   import Avatar from './Avatar.svelte';
   import CardMenu from './CardMenu.svelte';
@@ -85,10 +85,12 @@
     }, step);
     return () => clearInterval(iv);
   });
-  // First image attachment becomes a compact card cover, like Trello.
-  let cover = $derived<Attachment | undefined>(
-    ticket.attachments.find((a) => mediaKind(a.mime, a.name) === 'image')
+  // First image attachment becomes a compact card cover, like Trello. When the
+  // ticket holds more images than the one shown, the cover says how many.
+  let images = $derived<Attachment[]>(
+    ticket.attachments.filter((a) => mediaKind(a.mime, a.name) === 'image')
   );
+  let cover = $derived<Attachment | undefined>(images[0]);
   // Resolve an assignee to its identity. Identities are keyed by bare email, but
   // assignees are often stored as the full git form `Name <email>` — so fall back
   // to matching the address inside the angle brackets (else the avatar/name/kind
@@ -154,6 +156,11 @@
         alt={cover.name}
         loading="lazy"
       />
+      {#if images.length > 1}
+        <span class="cover-count" title="{images.length} images - open the ticket to see them all"
+          ><Images size={12} /> {images.length}</span
+        >
+      {/if}
     </div>
   {/if}
 
@@ -344,6 +351,7 @@
     }
   }
   .cover {
+    position: relative;
     margin: -12px -12px 0;
     max-height: 120px;
     overflow: hidden;
@@ -355,6 +363,22 @@
     width: 100%;
     max-height: 120px;
     object-fit: cover;
+  }
+  .cover-count {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: var(--wp-r-pill);
+    background: color-mix(in srgb, var(--wp-card) 78%, transparent);
+    backdrop-filter: blur(4px);
+    color: var(--wp-text);
+    font-size: 11px;
+    font-family: var(--wp-font-mono);
+    line-height: 16px;
   }
   .prio {
     width: 8px;
