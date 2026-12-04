@@ -2,21 +2,19 @@
   // One forum post in a thread, with the replies nested under it (each reply
   // sits under its first parent; any others show as "replying to" chips).
   // The summary is the post's header line.
-  import { Trash2, Reply, Pencil, Link as LinkIcon, CornerDownRight, Paperclip } from 'lucide-svelte';
-  import { get } from 'svelte/store';
+  import { Trash2, Reply, Pencil, Link as LinkIcon, CornerDownRight } from 'lucide-svelte';
   import Self from './ForumPost.svelte';
+  import MediaList from './MediaList.svelte';
   import Avatar from './Avatar.svelte';
   import Markdown from './Markdown.svelte';
   import Chip from './ui/Chip.svelte';
   import MdToolbar from './MdToolbar.svelte';
-  import { identities, definitions, currentProject } from '$lib/stores/board';
-  import { mediaUrl } from '$lib/api';
-  import { openLightbox } from '$lib/stores/lightbox';
+  import { identities, definitions } from '$lib/stores/board';
   import { mdkeys, mdlists } from '$lib/md';
   import { mention } from '$lib/mention';
   import { splitReplyTags } from '$lib/forum';
   import { refHtml } from '$lib/refs';
-  import { formatDate, labelColorFor, mediaKind, autosize } from '$lib/utils';
+  import { formatDate, labelColorFor, autosize } from '$lib/utils';
   import type { ForumPost } from '$lib/types';
 
   let {
@@ -81,9 +79,6 @@
     } finally {
       saving = false;
     }
-  }
-  function proj() {
-    return get(currentProject) ?? undefined;
   }
 </script>
 
@@ -154,26 +149,7 @@
           <div class="p-body"><Markdown source={shown} /></div>
         {/if}
         {#if post.media.length}
-          <div class="p-media">
-            {#each post.media as m (m.path)}
-              {#if mediaKind(m.mime, m.name) === 'image'}
-                <button
-                  class="thumb"
-                  onclick={() => openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: 'image' })}
-                >
-                  <img src={mediaUrl(m.path, proj())} alt={m.name} loading="lazy" />
-                </button>
-              {:else}
-                <button
-                  class="file"
-                  onclick={() =>
-                    openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: mediaKind(m.mime, m.name) })}
-                >
-                  <Paperclip size={12} />{m.name}
-                </button>
-              {/if}
-            {/each}
-          </div>
+          <div class="p-media"><MediaList media={post.media} /></div>
         {/if}
       {/if}
     </div>
@@ -295,37 +271,7 @@
     max-width: 100%;
   }
   .p-media {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
     margin-top: 8px;
-  }
-  .thumb {
-    padding: 0;
-    border: 1px solid var(--wp-border);
-    border-radius: var(--wp-r-sm);
-    background: none;
-    cursor: zoom-in;
-    overflow: hidden;
-  }
-  .thumb img {
-    display: block;
-    height: 120px;
-    max-width: 240px;
-    object-fit: cover;
-  }
-  .file {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding: 0 9px;
-    border: 1px solid var(--wp-border);
-    border-radius: var(--wp-r-sm);
-    background: var(--wp-card);
-    color: var(--wp-text-muted);
-    font-size: 12px;
-    cursor: pointer;
   }
   .edit {
     display: flex;

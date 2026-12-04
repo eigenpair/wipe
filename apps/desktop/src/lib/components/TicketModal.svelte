@@ -11,8 +11,7 @@
     CheckSquare,
     ShieldCheck,
     ChevronLeft,
-    ChevronRight,
-    Paperclip
+    ChevronRight
   } from 'lucide-svelte';
   import Chip from './ui/Chip.svelte';
   import Avatar from './Avatar.svelte';
@@ -22,6 +21,7 @@
   import Attachments from './Attachments.svelte';
   import ChecksSection from './ChecksSection.svelte';
   import StagedMedia from './StagedMedia.svelte';
+  import MediaList from './MediaList.svelte';
   import WatchToggle from './WatchToggle.svelte';
   import MdToolbar from './MdToolbar.svelte';
   import { mdkeys, mdlists } from '$lib/md';
@@ -707,28 +707,10 @@
                    >{commentUploading ? 'Uploading…' : 'Attached to this comment'}</span
                  >
                  <div class="c-media">
-                   {#each commentMedia as m (m.path)}
-                     <span class="c-staged">
-                       {#if mediaKind(m.mime, m.name) === 'image'}
-                         <button
-                           class="c-thumb"
-                           onclick={() =>
-                             openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: 'image' })}
-                         >
-                           <img src={mediaUrl(m.path, proj())} alt={m.name} />
-                         </button>
-                       {:else}
-                         <span class="c-file"><Paperclip size={12} />{m.name}</span>
-                       {/if}
-                       <button
-                         class="c-unstage"
-                         aria-label="Remove {m.name} from the comment"
-                         title="Remove from the comment"
-                         onclick={() => (commentMedia = commentMedia.filter((x) => x.path !== m.path))}
-                         ><X size={12} /></button
-                       >
-                     </span>
-                   {/each}
+                   <MediaList
+                     media={commentMedia}
+                     onremove={(m) => (commentMedia = commentMedia.filter((x) => x.path !== m.path))}
+                   />
                  </div>
                </div>
              {/if}
@@ -768,31 +750,7 @@
                    <div class="c-body"><Markdown source={item.comment.body} /></div>
                  {/if}
                  {#if item.comment.attachments?.length}
-                   <div class="c-media">
-                     {#each item.comment.attachments as m (m.path)}
-                       {#if mediaKind(m.mime, m.name) === 'image'}
-                         <button
-                           class="c-thumb"
-                           onclick={() =>
-                             openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: 'image' })}
-                         >
-                           <img src={mediaUrl(m.path, proj())} alt={m.name} loading="lazy" />
-                         </button>
-                       {:else}
-                         <button
-                           class="c-file"
-                           onclick={() =>
-                             openLightbox({
-                               src: mediaUrl(m.path, proj()),
-                               name: m.name,
-                               kind: mediaKind(m.mime, m.name)
-                             })}
-                         >
-                           <Paperclip size={12} />{m.name}
-                         </button>
-                       {/if}
-                     {/each}
-                   </div>
+                   <div class="c-media"><MediaList media={item.comment.attachments} /></div>
                  {/if}
                </div>
              {:else}
@@ -984,59 +942,10 @@
     flex-direction: column;
     gap: 6px;
   }
-  /* A comment's own media: thumbnails under its text (and under the box while
-     it is being written); a click opens the full-screen preview. */
+  /* A comment's own media, under its text (and under the box while it is
+     being written). */
   .c-media {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
     margin-top: 6px;
-  }
-  .c-thumb {
-    padding: 0;
-    border: 1px solid var(--wp-border);
-    border-radius: var(--wp-r-sm);
-    background: none;
-    cursor: zoom-in;
-    overflow: hidden;
-  }
-  .c-thumb img {
-    display: block;
-    height: 120px;
-    max-width: 240px;
-    object-fit: cover;
-  }
-  .c-file {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding: 0 9px;
-    border: 1px solid var(--wp-border);
-    border-radius: var(--wp-r-sm);
-    background: var(--wp-card);
-    color: var(--wp-text-muted);
-    font-size: 12px;
-  }
-  button.c-file {
-    cursor: pointer;
-  }
-  .c-staged {
-    position: relative;
-    display: inline-flex;
-  }
-  .c-unstage {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    display: inline-flex;
-    padding: 3px;
-    border: none;
-    border-radius: var(--wp-r-pill);
-    background: color-mix(in srgb, var(--wp-card) 78%, transparent);
-    backdrop-filter: blur(4px);
-    color: var(--wp-text);
-    cursor: pointer;
   }
   .pasted-cap {
     font-size: 11px;

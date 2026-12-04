@@ -204,10 +204,7 @@ pub fn add_comment(
     body: &str,
     now: DateTime<Utc>,
 ) -> Result<String> {
-    let mut ticket = store.load_ticket(ticket_id)?;
-    let id = ticket.add_comment(author, body, now);
-    store.save_ticket(&ticket)?;
-    Ok(id)
+    add_comment_with_attachments(store, ticket_id, author, body, Vec::new(), now)
 }
 
 /// Append a comment that carries attachments - media staged with

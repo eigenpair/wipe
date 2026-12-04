@@ -27,7 +27,7 @@ clap_complete = "4"
 owo-colors = { version = "4", features = ["supports-colors"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 inquire = "0.7"
-directories = "5"
+directories.workspace = true
 # Lightweight HTTPS (rustls + bundled roots) for the once-a-day update check.
 ureq = { version = "2.10", default-features = false, features = ["tls"] }
 
@@ -51,5 +51,4 @@ windows-sys = { version = "0.61", features = [
 
 [dev-dependencies]
 assert_cmd = "2"
-predicates = "3"
 tempfile.workspace = true

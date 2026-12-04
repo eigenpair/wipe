@@ -643,11 +643,7 @@ pub async fn add_comment(
     // to the real identity and render consistently with CLI/forum authorship.
     let author = resolve_actor(&state, &store, b.author);
     let media = checked_media(b.attachments)?;
-    let cid = if media.is_empty() {
-        ops::add_comment(&store, &id, &author, &b.body, Utc::now())?
-    } else {
-        ops::add_comment_with_attachments(&store, &id, &author, &b.body, media, Utc::now())?
-    };
+    let cid = ops::add_comment_with_attachments(&store, &id, &author, &b.body, media, Utc::now())?;
     notify(&state);
     Ok(Json(json!({ "ok": true, "ticket": id, "comment": cid })))
 }

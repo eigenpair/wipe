@@ -20,6 +20,7 @@ anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 tempfile = "3"
+directories = "5"
 
 # Internal crates. `version` is required so they can be published to crates.io
 # (path is used for local builds, version for the published dependency).

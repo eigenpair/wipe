@@ -10,7 +10,7 @@ use chrono::{DateTime, Datelike, Utc};
 use serde_json::{json, Map, Value};
 
 use wipe_core::git::CommitInfo;
-use wipe_core::model::{ChecklistItem, Ticket};
+use wipe_core::model::{Attachment, ChecklistItem, Ticket};
 
 use crate::output::{dim, id_style};
 use crate::safe;
@@ -78,6 +78,32 @@ fn progress(items: &[ChecklistItem]) -> String {
 }
 
 /// The one-line header facts: `in-progress · high · [sky] · @claude · ...`.
+/// Attachments by name and size, for the text output.
+fn attachment_names(atts: &[Attachment]) -> String {
+    atts.iter()
+        .map(|a| format!("{} ({})", safe::line(&a.name), bytes(a.size)))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Attachments for the JSON output: what an agent needs to open one.
+fn attachments_json(atts: &[Attachment]) -> Value {
+    json!(atts
+        .iter()
+        .map(|a| json!({ "name": a.name, "size": a.size, "path": a.path }))
+        .collect::<Vec<_>>())
+}
+
+/// The line under a comment naming the media it carries, if any.
+fn print_comment_media(atts: &[Attachment]) {
+    if !atts.is_empty() {
+        println!(
+            "  {}",
+            dim(&format!("attached: {}", attachment_names(atts)))
+        );
+    }
+}
+
 fn facts(t: &Ticket, list: Option<&str>, blockers: &[&str]) -> Vec<String> {
     let mut f = Vec::new();
     if let Some(l) = list {
@@ -157,12 +183,8 @@ pub fn print(t: &Ticket, list: Option<&str>, commits: &[CommitInfo], o: &Opts) {
         }
     }
     if !t.attachments.is_empty() {
-        let names: Vec<String> = t
-            .attachments
-            .iter()
-            .map(|a| format!("{} ({})", safe::line(&a.name), bytes(a.size)))
-            .collect();
-        println!("\n{}", dim(&format!("attachments: {}", names.join(", "))));
+        let names = attachment_names(&t.attachments);
+        println!("\n{}", dim(&format!("attachments: {names}")));
     }
     let total = t.comments.len();
     if total > 0 && o.comments > 0 {
@@ -191,6 +213,7 @@ pub fn print(t: &Ticket, list: Option<&str>, commits: &[CommitInfo], o: &Opts) {
                     more.push("--full".into());
                 }
             }
+            print_comment_media(&c.attachments);
         }
     } else if total > 0 {
         println!("\n{}", dim(&format!("{total} comments (hidden)")));
@@ -291,14 +314,7 @@ pub fn json(t: &Ticket, list: Option<&str>, commits: &[CommitInfo], o: &Opts) ->
         m.insert("criteria".into(), items_json(&t.acceptance, o.full));
     }
     if !t.attachments.is_empty() {
-        m.insert(
-            "attachments".into(),
-            json!(t
-                .attachments
-                .iter()
-                .map(|a| json!({ "name": a.name, "size": a.size, "path": a.path }))
-                .collect::<Vec<_>>()),
-        );
+        m.insert("attachments".into(), attachments_json(&t.attachments));
     }
     let total = t.comments.len();
     if total > 0 {
@@ -313,6 +329,9 @@ pub fn json(t: &Ticket, list: Option<&str>, commits: &[CommitInfo], o: &Opts) ->
                         json!({ "id": c.id, "by": c.author, "at": iso(c.created), "body": body });
                     if cut > 0 {
                         v["body_chars"] = json!(c.body.chars().count());
+                    }
+                    if !c.attachments.is_empty() {
+                        v["attachments"] = attachments_json(&c.attachments);
                     }
                     v
                 })
@@ -379,5 +398,40 @@ pub fn print_comments(t: &Ticket, o: &Opts) {
         if cut > 0 {
             println!("  {}", dim(&format!("… {cut} more chars (--full)")));
         }
+        print_comment_media(&c.attachments);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wipe_core::model::AttachmentSource;
+
+    #[test]
+    fn json_names_the_media_of_a_comment() {
+        let now = Utc::now();
+        let mut t = Ticket::new("T-1", "A", now);
+        t.add_comment("me", "see the screenshot", now);
+        t.add_comment("me", "plain", now);
+        t.comments[0].attachments = vec![Attachment {
+            name: "shot.png".into(),
+            path: ".wipe/media/abc-shot.png".into(),
+            source: AttachmentSource::Media,
+            size: 7,
+            mime: "image/png".into(),
+        }];
+        let o = Opts {
+            comments: usize::MAX,
+            full: false,
+            activity: false,
+            commits: false,
+        };
+        let v = json(&t, None, &[], &o);
+        let comments = v["comments"].as_array().unwrap();
+        assert_eq!(
+            comments[0]["attachments"][0]["path"],
+            ".wipe/media/abc-shot.png"
+        );
+        assert!(comments[1].get("attachments").is_none());
     }
 }
