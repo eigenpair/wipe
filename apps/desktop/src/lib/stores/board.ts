@@ -2,6 +2,7 @@ import { writable, derived, get } from 'svelte/store';
 import { api, subscribeChanges } from '$lib/api';
 import { applyServerDefaults } from '$lib/stores/theme';
 import { notifyBoardChanges, notifyForum, useWatchesOf } from '$lib/stores/notify';
+import { useCollapsedOf } from '$lib/stores/collapsed';
 import type {
   Board,
   Definitions,
@@ -52,6 +53,8 @@ currentProject.subscribe((v) => {
   lsSet(PROJECT_KEY, v);
   // Watches (what to notify about) are per board.
   if (typeof localStorage !== 'undefined') useWatchesOf(v);
+  // So are the lists you collapsed.
+  if (typeof localStorage !== 'undefined') useCollapsedOf(v);
 });
 
 export const definitions = writable<Definitions>({

@@ -13,6 +13,7 @@
     moveList,
     deleteList
   } from '$lib/stores/board';
+  import { collapsed, toggleCollapsed } from '$lib/stores/collapsed';
   import type { List, Ticket } from '$lib/types';
 
   let { onopen, onadd }: { onopen: (t: Ticket) => void; onadd: (id: string, name: string) => void } =
@@ -158,6 +159,7 @@
       {flipMs}
       {dragActive}
       {overTrash}
+      collapsed={$collapsed.includes(col.list)}
       dragDisabled={$rewinding}
       canMoveLeft={i > 0}
       canMoveRight={i < cols.length - 1}
@@ -166,6 +168,7 @@
       onmove={handleMove}
       onrename={(id, name) => renameList(id, name)}
       ondelete={(id) => deleteList(id)}
+      oncollapse={toggleCollapsed}
       onconsider={handleConsider}
       onfinalize={handleFinalize}
       ondragel={(el) => (draggedEl = el)}
