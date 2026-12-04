@@ -352,6 +352,7 @@ impl Ticket {
             body: body.into(),
             created: now,
             edited: None,
+            attachments: Vec::new(),
         });
         self.updated = now;
         id
@@ -446,6 +447,11 @@ pub struct Comment {
     /// When the comment was last edited, if ever.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited: Option<DateTime<Utc>>,
+    /// Media/files that belong to this comment (same storage as ticket
+    /// attachments), e.g. the screenshot it talks about. They are not part of
+    /// the ticket's own attachment list.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<Attachment>,
 }
 
 /// A single checklist / to-do item within a ticket. Ordered by position in the

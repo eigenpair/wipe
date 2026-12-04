@@ -6,6 +6,8 @@ export interface Comment {
   body: string;
   created: string;
   edited?: string;
+  /** Media that belongs to this comment (omitted when there is none). */
+  attachments?: Attachment[];
 }
 
 /** A structured change event on a ticket (see wipe-core `Activity`). */

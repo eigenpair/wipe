@@ -11,7 +11,8 @@
     CheckSquare,
     ShieldCheck,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    Paperclip
   } from 'lucide-svelte';
   import Chip from './ui/Chip.svelte';
   import Avatar from './Avatar.svelte';
@@ -243,17 +244,57 @@
 
   // --- comments ---
   let commentDraft = $state('');
+  // Media pasted into the comment box belongs to that comment (the screenshot
+  // it talks about): it is staged in the board's media store right away, shown
+  // under the box, and sent with the comment - like a forum post's media.
+  let commentMedia = $state<Attachment[]>([]);
+  let commentUploading = $state(0);
+  async function stageForComment(files: File[]) {
+    saveError = null;
+    for (const f of files) {
+      commentUploading++;
+      try {
+        const a = await api.stageMedia(f, proj());
+        if (!commentMedia.some((m) => m.path === a.path)) commentMedia = [...commentMedia, a];
+      } catch (e) {
+        saveError = e instanceof Error ? e.message : String(e);
+      } finally {
+        commentUploading--;
+      }
+    }
+  }
+  function onPasteComment(e: ClipboardEvent) {
+    if (!ticket || readOnly) return;
+    const files = filesFromClipboard(e.clipboardData);
+    if (files.length) {
+      e.preventDefault();
+      void stageForComment(files);
+      return;
+    }
+    // (a pasted local path still attaches that file to the ticket)
+    void onPasteAttach(e, 'comment');
+  }
+  $effect(() => {
+    void ticketId;
+    commentMedia = [];
+  });
 
   async function addComment() {
     const b = commentDraft.trim();
-    if (!ticket || !b) return;
+    const media = commentMedia;
+    // (an image alone is a comment too; wait for a paste still uploading)
+    if (!ticket || (!b && !media.length) || commentUploading) return;
     commentDraft = '';
+    commentMedia = [];
     saveError = null;
     markSelfChange(ticket.id);
     try {
-      await api.addComment(ticket.id, b, undefined, proj());
+      await api.addComment(ticket.id, b, undefined, proj(), media);
     } catch (e) {
       saveError = e instanceof Error ? e.message : String(e);
+      // Not sent: the text and its media come back into the box.
+      commentDraft = b;
+      commentMedia = media;
     }
   }
 
@@ -649,7 +690,7 @@
                use:mention
                use:mdkeys
                use:mdlists
-               onpaste={(e) => onPasteAttach(e, 'comment')}
+               onpaste={onPasteComment}
                onkeydown={(e) => {
                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addComment();
                }}
@@ -660,6 +701,37 @@
                  <Send size={14} />
                </button>
              </div>
+             {#if commentMedia.length || commentUploading}
+               <div class="pasted">
+                 <span class="pasted-cap"
+                   >{commentUploading ? 'Uploading…' : 'Attached to this comment'}</span
+                 >
+                 <div class="c-media">
+                   {#each commentMedia as m (m.path)}
+                     <span class="c-staged">
+                       {#if mediaKind(m.mime, m.name) === 'image'}
+                         <button
+                           class="c-thumb"
+                           onclick={() =>
+                             openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: 'image' })}
+                         >
+                           <img src={mediaUrl(m.path, proj())} alt={m.name} />
+                         </button>
+                       {:else}
+                         <span class="c-file"><Paperclip size={12} />{m.name}</span>
+                       {/if}
+                       <button
+                         class="c-unstage"
+                         aria-label="Remove {m.name} from the comment"
+                         title="Remove from the comment"
+                         onclick={() => (commentMedia = commentMedia.filter((x) => x.path !== m.path))}
+                         ><X size={12} /></button
+                       >
+                     </span>
+                   {/each}
+                 </div>
+               </div>
+             {/if}
              {#if pasted.at === 'comment' && (pasted.files.length || pasted.paths.length)}
                <div class="pasted"><span class="pasted-cap">Attached to the ticket</span>
                  <StagedMedia files={pasted.files} paths={pasted.paths} />
@@ -692,7 +764,36 @@
                      >
                    {/if}
                  </div>
-                 <div class="c-body"><Markdown source={item.comment.body} /></div>
+                 {#if item.comment.body}
+                   <div class="c-body"><Markdown source={item.comment.body} /></div>
+                 {/if}
+                 {#if item.comment.attachments?.length}
+                   <div class="c-media">
+                     {#each item.comment.attachments as m (m.path)}
+                       {#if mediaKind(m.mime, m.name) === 'image'}
+                         <button
+                           class="c-thumb"
+                           onclick={() =>
+                             openLightbox({ src: mediaUrl(m.path, proj()), name: m.name, kind: 'image' })}
+                         >
+                           <img src={mediaUrl(m.path, proj())} alt={m.name} loading="lazy" />
+                         </button>
+                       {:else}
+                         <button
+                           class="c-file"
+                           onclick={() =>
+                             openLightbox({
+                               src: mediaUrl(m.path, proj()),
+                               name: m.name,
+                               kind: mediaKind(m.mime, m.name)
+                             })}
+                         >
+                           <Paperclip size={12} />{m.name}
+                         </button>
+                       {/if}
+                     {/each}
+                   </div>
+                 {/if}
                </div>
              {:else}
                <div class="event">
@@ -882,6 +983,60 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+  /* A comment's own media: thumbnails under its text (and under the box while
+     it is being written); a click opens the full-screen preview. */
+  .c-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .c-thumb {
+    padding: 0;
+    border: 1px solid var(--wp-border);
+    border-radius: var(--wp-r-sm);
+    background: none;
+    cursor: zoom-in;
+    overflow: hidden;
+  }
+  .c-thumb img {
+    display: block;
+    height: 120px;
+    max-width: 240px;
+    object-fit: cover;
+  }
+  .c-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--wp-border);
+    border-radius: var(--wp-r-sm);
+    background: var(--wp-card);
+    color: var(--wp-text-muted);
+    font-size: 12px;
+  }
+  button.c-file {
+    cursor: pointer;
+  }
+  .c-staged {
+    position: relative;
+    display: inline-flex;
+  }
+  .c-unstage {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: inline-flex;
+    padding: 3px;
+    border: none;
+    border-radius: var(--wp-r-pill);
+    background: color-mix(in srgb, var(--wp-card) 78%, transparent);
+    backdrop-filter: blur(4px);
+    color: var(--wp-text);
+    cursor: pointer;
   }
   .pasted-cap {
     font-size: 11px;

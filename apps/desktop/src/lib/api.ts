@@ -440,11 +440,16 @@ export const api = {
     id: string,
     body: string,
     author?: string,
-    project?: string
+    project?: string,
+    /** Media staged with `stageMedia`: it belongs to the comment. */
+    attachments?: Attachment[]
   ): Promise<{ ok: boolean; comment: string }> {
     return req<{ ok: boolean; comment: string }>(
       `/api/tickets/${encodeURIComponent(id)}/comments${qs({ project })}`,
-      { method: 'POST', body: JSON.stringify({ body, author }) }
+      {
+        method: 'POST',
+        body: JSON.stringify({ body, author, attachments: attachments?.length ? attachments : undefined })
+      }
     );
   },
 

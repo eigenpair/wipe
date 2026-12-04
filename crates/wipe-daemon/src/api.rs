@@ -625,6 +625,9 @@ pub struct CommentBody {
     #[serde(default)]
     author: Option<String>,
     body: String,
+    /// Media that belongs to the comment (staged with `POST /api/media`).
+    #[serde(default)]
+    attachments: Vec<Attachment>,
 }
 
 /// `POST /api/tickets/{id}/comments`
@@ -639,7 +642,12 @@ pub async fn add_comment(
     // default) instead of stamping the sentinel "ui", so UI comments are attributed
     // to the real identity and render consistently with CLI/forum authorship.
     let author = resolve_actor(&state, &store, b.author);
-    let cid = ops::add_comment(&store, &id, &author, &b.body, Utc::now())?;
+    let media = checked_media(b.attachments)?;
+    let cid = if media.is_empty() {
+        ops::add_comment(&store, &id, &author, &b.body, Utc::now())?
+    } else {
+        ops::add_comment_with_attachments(&store, &id, &author, &b.body, media, Utc::now())?
+    };
     notify(&state);
     Ok(Json(json!({ "ok": true, "ticket": id, "comment": cid })))
 }

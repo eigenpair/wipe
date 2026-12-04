@@ -210,6 +210,26 @@ pub fn add_comment(
     Ok(id)
 }
 
+/// Append a comment that carries attachments - media staged with
+/// [`stage_media`]. They belong to the comment and stay with it; the ticket's
+/// own attachment list is not touched. Returns the new comment's ID.
+pub fn add_comment_with_attachments(
+    store: &Store,
+    ticket_id: &str,
+    author: &str,
+    body: &str,
+    attachments: Vec<Attachment>,
+    now: DateTime<Utc>,
+) -> Result<String> {
+    let mut ticket = store.load_ticket(ticket_id)?;
+    let id = ticket.add_comment(author, body, now);
+    if let Some(comment) = ticket.comments.last_mut() {
+        comment.attachments = attachments;
+    }
+    store.save_ticket(&ticket)?;
+    Ok(id)
+}
+
 /// Delete a comment from a ticket by its ID. Errors if the comment is absent.
 /// `next_comment` is deliberately NOT decremented, so IDs are never reused.
 pub fn delete_comment(
@@ -1560,6 +1580,23 @@ mod tests {
         assert_eq!(logged(), 1);
         // Not an attachment of this ticket.
         assert!(set_cover(&s, &id, ".wipe/media/none.png", "t", now()).is_err());
+    }
+
+    #[test]
+    fn a_comment_keeps_its_attachments() {
+        let (_d, s) = project();
+        let id = new_ticket(&s, "A", None, "t").id;
+        let shot = stage_media(&s, "shot.png", b"PNGDATA", "image/png").unwrap();
+        let with = vec![shot.clone()];
+        let cid = add_comment_with_attachments(&s, &id, "t", "see it", with, now()).unwrap();
+        add_comment(&s, &id, "t", "plain", now()).unwrap();
+
+        let t = s.load_ticket(&id).unwrap();
+        assert_eq!(t.comments[0].id, cid);
+        assert_eq!(t.comments[0].attachments, vec![shot]);
+        assert!(t.comments[1].attachments.is_empty());
+        // It is the comment's image, not one more attachment of the ticket.
+        assert!(t.attachments.is_empty());
     }
 
     #[test]
