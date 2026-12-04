@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/wipe-core", "crates/wipe-cli", "crates/wipe-daemon"]
 
 [workspace.package]
-version = "1.1.4"
+version = "1.2.0"
 edition = "2021"
 authors = ["Aiman <aiman@shabib.net>"]
 rust-version = "1.89"
@@ -24,8 +24,8 @@ directories = "5"
 
 # Internal crates. `version` is required so they can be published to crates.io
 # (path is used for local builds, version for the published dependency).
-wipe-core = { path = "crates/wipe-core", version = "1.1.4" }
-wipe-daemon = { path = "crates/wipe-daemon", version = "1.1.4" }
+wipe-core = { path = "crates/wipe-core", version = "1.2.0" }
+wipe-daemon = { path = "crates/wipe-daemon", version = "1.2.0" }
 
 [profile.release]
 lto = "thin"

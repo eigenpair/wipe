@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 - 2026-12-04
+
+- **Collapse a list.** The new button in a list's header folds it to a narrow
+  strip that keeps its name, ticket count and watch bell; click the strip to
+  open it again. It still takes cards: one dropped on it goes to the top of
+  the list. Which lists are collapsed is remembered per board, in your
+  browser - nothing changes for teammates or agents.
+- **All of a ticket's images.** With more than one image, the header of the
+  ticket view steps through them (the buttons on the image, or the left and
+  right arrow keys), and a card's cover shows how many there are.
+- **Choose the cover.** "Make cover" on any image in the ticket header makes
+  it the one the card shows on the board; `wipe media cover T-1 design.png`
+  does the same from the CLI. The cover is simply the first image, so ticket
+  files gain no new field.
+- **Comments keep their screenshots.** An image or file pasted into the
+  comment box belongs to that comment: it shows under the box before you
+  send, and under the comment afterwards - not in the ticket's attachments. A
+  pasted local path still attaches that file to the ticket. `wipe ticket show`
+  lists a comment's media (with paths in `--json`), so agents see it too.
+
 ## 1.1.4 - 2026-11-12
 
 1.1.3 reached crates.io only - a packaging error (the new license file) stopped
