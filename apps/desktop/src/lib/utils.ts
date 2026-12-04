@@ -123,6 +123,8 @@ export function activityPhrase(
       return `attached ${detail}`;
     case 'detached':
       return `removed attachment ${detail}`;
+    case 'cover':
+      return `made ${detail} the cover`;
     case 'checked':
       return `checked off ${detail.replace(/^\S+\s/, '')}`;
     case 'unchecked':

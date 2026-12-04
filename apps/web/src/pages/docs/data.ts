@@ -363,6 +363,11 @@ export const CLI_GROUPS: CliGroup[] = [
         description: "List a ticket's attachments.",
         example: "wipe media list T-1",
       },
+      {
+        command: "wipe media cover",
+        description: "Make an attachment the ticket's cover: the image its card shows on the board.",
+        example: "wipe media cover T-1 design.png",
+      },
     ],
   },
   {

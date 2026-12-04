@@ -1088,6 +1088,13 @@ pub enum MediaCmd {
         /// Attachment file name.
         name: String,
     },
+    /// Make an attachment the ticket's cover: the image its card shows on the board.
+    Cover {
+        /// Ticket ID.
+        ticket: String,
+        /// Attachment file name (or its path, when two share a name).
+        name: String,
+    },
 }
 
 /// `wipe forum ...`

@@ -1785,6 +1785,20 @@ pub fn media(out: &Out, cmd: MediaCmd) -> Result<()> {
                 json!({ "ok": true, "ticket": ticket }),
             );
         }
+        MediaCmd::Cover { ticket, name } => {
+            let t = s.load_ticket(&ticket)?;
+            let path = t
+                .attachments
+                .iter()
+                .find(|a| a.name == name || a.path == name)
+                .map(|a| a.path.clone())
+                .ok_or_else(|| anyhow!("no attachment `{name}` on {ticket}"))?;
+            ops::set_cover(&s, &ticket, &path, &identity::resolve(None)?, Utc::now())?;
+            out.ok(
+                format!("{name} is now the cover of {ticket}"),
+                json!({ "ok": true, "ticket": ticket }),
+            );
+        }
     }
     Ok(())
 }

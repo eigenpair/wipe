@@ -472,7 +472,7 @@ pub struct Activity {
     pub actor: String,
     /// Event kind: one of `created`, `moved`, `renamed`, `edited`, `priority`,
     /// `label-added`, `label-removed`, `assigned`, `unassigned`, `attached`,
-    /// `detached`.
+    /// `detached`, `cover`.
     pub kind: String,
     /// Event-specific detail (destination list, label, assignee, attachment
     /// name, priority value). Empty when the `kind` alone says everything.

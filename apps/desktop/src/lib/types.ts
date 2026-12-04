@@ -14,7 +14,7 @@ export interface Activity {
   actor: string;
   /**
    * One of: created, moved, renamed, edited, priority, label-added,
-   * label-removed, assigned, unassigned, attached, detached.
+   * label-removed, assigned, unassigned, attached, detached, cover.
    */
   kind: string;
   detail?: string;

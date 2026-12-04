@@ -1224,6 +1224,36 @@ pub fn remove_attachment(
     Ok(())
 }
 
+/// Make the attachment at `path` the ticket's cover: the image its card shows on
+/// the board and its ticket view opens on. The cover is the first image among a
+/// ticket's attachments, so this moves the attachment to the front of the list
+/// and keeps the others in their order - no extra field in the ticket file.
+/// Nothing changes (and nothing is logged) when it is already first.
+pub fn set_cover(
+    store: &Store,
+    ticket_id: &str,
+    path: &str,
+    actor: &str,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let mut ticket = store.load_ticket(ticket_id)?;
+    let at = ticket
+        .attachments
+        .iter()
+        .position(|a| a.path == path)
+        .ok_or_else(|| Error::msg(format!("no attachment `{path}` on {ticket_id}")))?;
+    if at == 0 {
+        return Ok(());
+    }
+    let attachment = ticket.attachments.remove(at);
+    let name = attachment.name.clone();
+    ticket.attachments.insert(0, attachment);
+    ticket.log_activity(actor, "cover", name, now);
+    ticket.updated = now;
+    store.save_ticket(&ticket)?;
+    Ok(())
+}
+
 /// Sanitize a file name to a safe, stable form for on-disk storage.
 fn sanitize(name: &str) -> String {
     let base = std::path::Path::new(name)
@@ -1498,6 +1528,38 @@ mod tests {
         let b = add_attachment(&s, "T-1", "new.txt", b"hello", "text/plain", "t", now()).unwrap();
         assert_eq!(b.source, AttachmentSource::Media);
         assert!(b.path.starts_with(".wipe/media/") && root.join(&b.path).exists());
+    }
+
+    #[test]
+    fn set_cover_moves_an_attachment_to_the_front() {
+        let (_d, s) = project();
+        let id = new_ticket(&s, "A", None, "t").id;
+        let add = |name: &str, bytes: &[u8]| {
+            add_attachment(&s, &id, name, bytes, "image/png", "t", now()).unwrap()
+        };
+        add("a.png", b"AAA");
+        add("b.png", b"BBB");
+        let c = add("c.png", b"CCC");
+        let names = || -> Vec<String> {
+            let t = s.load_ticket(&id).unwrap();
+            t.attachments.iter().map(|a| a.name.clone()).collect()
+        };
+        let logged = || {
+            let t = s.load_ticket(&id).unwrap();
+            t.activity.iter().filter(|e| e.kind == "cover").count()
+        };
+        assert_eq!(names(), ["a.png", "b.png", "c.png"]);
+
+        // The chosen one comes first; the others keep their order.
+        set_cover(&s, &id, &c.path, "t", now()).unwrap();
+        assert_eq!(names(), ["c.png", "a.png", "b.png"]);
+        assert_eq!(logged(), 1);
+        // Already the cover: nothing moves, nothing is logged.
+        set_cover(&s, &id, &c.path, "t", now()).unwrap();
+        assert_eq!(names(), ["c.png", "a.png", "b.png"]);
+        assert_eq!(logged(), 1);
+        // Not an attachment of this ticket.
+        assert!(set_cover(&s, &id, ".wipe/media/none.png", "t", now()).is_err());
     }
 
     #[test]

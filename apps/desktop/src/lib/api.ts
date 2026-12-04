@@ -528,6 +528,14 @@ export const api = {
     );
   },
 
+  /** Make the attachment at `path` the ticket's cover (it moves to the front). */
+  setCover(id: string, path: string, project?: string): Promise<{ ok: boolean }> {
+    return req<{ ok: boolean }>(
+      `/api/tickets/${encodeURIComponent(id)}/attachments/cover${qs({ project })}`,
+      { method: 'POST', body: JSON.stringify({ path }) }
+    );
+  },
+
   deleteAttachment(id: string, path: string, project?: string): Promise<{ ok: boolean }> {
     return req<{ ok: boolean }>(
       `/api/tickets/${encodeURIComponent(id)}/attachments${qs({ project })}`,

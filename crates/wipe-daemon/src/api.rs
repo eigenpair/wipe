@@ -1220,7 +1220,7 @@ pub async fn attach_path(
     Ok(Json(serde_json::to_value(att)?))
 }
 
-/// Body for detaching an attachment.
+/// Body naming one of a ticket's attachments (to detach it, or make it the cover).
 #[derive(Debug, Deserialize)]
 pub struct DetachBody {
     project: Option<String>,
@@ -1239,6 +1239,21 @@ pub async fn delete_attachment(
     let store = store_for(&state, pq.project.or(b.project))?;
     let actor = resolve_actor(&state, &store, b.actor);
     ops::remove_attachment(&store, &id, &b.path, &actor, Utc::now())?;
+    notify(&state);
+    Ok(Json(json!({ "ok": true })))
+}
+
+/// `POST /api/tickets/{id}/attachments/cover` - make the attachment at a
+/// repo-relative path the ticket's cover (it moves to the front of the list).
+pub async fn set_cover(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(pq): Query<ProjectQuery>,
+    Json(b): Json<DetachBody>,
+) -> ApiResult {
+    let store = store_for(&state, pq.project.or(b.project))?;
+    let actor = resolve_actor(&state, &store, b.actor);
+    ops::set_cover(&store, &id, &b.path, &actor, Utc::now())?;
     notify(&state);
     Ok(Json(json!({ "ok": true })))
 }

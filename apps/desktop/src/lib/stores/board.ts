@@ -484,6 +484,18 @@ export async function attachPath(id: string, path: string): Promise<void> {
   }
 }
 
+/** Make one of a ticket's images its cover - the one its card shows - then
+ *  refresh so the board and the ticket view follow. */
+export async function makeCover(id: string, path: string): Promise<void> {
+  markSelfChange(id);
+  try {
+    await api.setCover(id, path, project());
+    await loadBoard();
+  } catch (e) {
+    boardError.set(e instanceof Error ? e.message : String(e));
+  }
+}
+
 /** Load the trash (soft-deleted tickets) for the current project. */
 export async function loadTrash(): Promise<void> {
   try {

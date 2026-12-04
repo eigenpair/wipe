@@ -77,7 +77,8 @@ pub fn canonicalize(cmd: &mut Command) {
         Command::Media(
             MediaCmd::Add { ticket, .. }
             | MediaCmd::List { ticket }
-            | MediaCmd::Remove { ticket, .. },
+            | MediaCmd::Remove { ticket, .. }
+            | MediaCmd::Cover { ticket, .. },
         ) => fix(s, ticket),
         Command::Commit(a) => {
             if let Some(t) = &mut a.target {

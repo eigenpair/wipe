@@ -137,6 +137,7 @@ fn router(state: AppState) -> Router {
             post(api::upload_attachment).delete(api::delete_attachment),
         )
         .route("/api/tickets/{id}/attachments/path", post(api::attach_path))
+        .route("/api/tickets/{id}/attachments/cover", post(api::set_cover))
         .route("/api/media/{*path}", get(api::serve_media))
         .route("/api/local-file", get(api::local_file))
         .route("/api/forum", get(api::forum_list).post(api::forum_create))

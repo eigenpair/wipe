@@ -36,7 +36,8 @@
     markSelfChange,
     applyTicket,
     attachFile,
-    attachPath
+    attachPath,
+    makeCover
   } from '$lib/stores/board';
   import {
     formatDate,
@@ -79,6 +80,18 @@
   });
   let shownAt = $derived(Math.max(0, images.findIndex((a) => a.path === shownPath)));
   let shown = $derived<Attachment | undefined>(images[shownAt]);
+  // The image in view becomes the cover; it stays in view (now as number one).
+  let makingCover = $state(false);
+  async function makeShownCover() {
+    if (!ticket || !shown || shownAt === 0 || makingCover) return;
+    makingCover = true;
+    shownPath = shown.path;
+    try {
+      await makeCover(ticket.id, shown.path);
+    } finally {
+      makingCover = false;
+    }
+  }
   function stepImage(by: -1 | 1) {
     if (images.length < 2) return;
     shownPath = images[(shownAt + by + images.length) % images.length].path;
@@ -373,6 +386,13 @@
               {#if shownAt === 0}
                 <span class="cover-tag" title="The image this ticket's card shows on the board"
                   >Cover</span
+                >
+              {:else if !readOnly}
+                <button
+                  class="cover-tag make"
+                  title="Show this image on the ticket's card on the board"
+                  disabled={makingCover}
+                  onclick={makeShownCover}>Make cover</button
                 >
               {/if}
             </div>
@@ -785,6 +805,18 @@
     font-size: 11px;
     font-family: var(--wp-font-mono);
     line-height: 16px;
+  }
+  .cover-tag.make {
+    border: 1px solid color-mix(in srgb, var(--wp-accent) 55%, transparent);
+    cursor: pointer;
+  }
+  .cover-tag.make:hover:not(:disabled) {
+    background: var(--wp-elevated);
+    border-color: var(--wp-accent);
+  }
+  .cover-tag.make:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
   .close {
     position: absolute;
